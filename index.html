@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WellnessSync | Global Enterprise Edition</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;600;700&family=Inter:wght@400;500;600&family=Fira+Code:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* Dark Tech Theme & Glassmorphism */
+        :root {
+            --bg-dark: #0B1120;
+            --bg-panel: rgba(30, 41, 59, 0.65);
+            --neon-teal: #2DD4BF;
+            --neon-blue: #38BDF8;
+            --neon-rose: #F43F5E;
+            --neon-amber: #FBBF24;
+            --text-main: #F8FAFC;
+            --text-muted: #94A3B8;
+            --border-glow: rgba(45, 212, 191, 0.2);
+        }
+        
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            background-color: var(--bg-dark); 
+            background-image: 
+                radial-gradient(circle at 15% 50%, rgba(45, 212, 191, 0.05) 0%, transparent 50%),
+                radial-gradient(circle at 85% 30%, rgba(56, 189, 248, 0.05) 0%, transparent 50%);
+            color: var(--text-main); 
+            font-family: 'Inter', sans-serif; 
+            display: flex; height: 100vh; overflow: hidden; 
+        }
+
+        /* Sidebar */
+        .sidebar { width: 280px; background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(20px); border-right: 1px solid rgba(255,255,255,0.05); display: flex; flex-direction: column; padding: 30px 0; z-index: 10; }
+        .logo { font-family: 'Space Grotesk', sans-serif; font-size: 24px; font-weight: 700; color: var(--text-main); margin-bottom: 50px; padding: 0 30px; display: flex; align-items: center; gap: 12px; }
+        .logo i { color: var(--neon-teal); text-shadow: 0 0 15px var(--neon-teal); }
+        
+        .menu-label { font-size: 11px; color: #475569; text-transform: uppercase; letter-spacing: 2px; margin: 10px 30px; font-weight: 700; }
+        .nav-item { padding: 16px 30px; color: var(--text-muted); cursor: pointer; transition: 0.3s; display: flex; align-items: center; gap: 15px; font-size: 14px; font-weight: 500; position: relative; }
+        .nav-item:hover, .nav-item.active { color: var(--neon-teal); background: linear-gradient(90deg, rgba(45,212,191,0.1) 0%, transparent 100%); }
+        .nav-item.active::before { content: ''; position: absolute; left: 0; top: 0; height: 100%; width: 4px; background: var(--neon-teal); box-shadow: 0 0 10px var(--neon-teal); }
+
+        /* Main Layout */
+        .main-wrapper { flex: 1; display: flex; flex-direction: column; position: relative; }
+        
+        /* Topbar */
+        .topbar { height: 80px; padding: 0 40px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.05); }
+        .page-title { font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 600; color: var(--text-main); letter-spacing: 0.5px; }
+        .sys-status { display: flex; align-items: center; gap: 20px; font-family: 'Space Grotesk', sans-serif; }
+        .live-indicator { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--neon-teal); background: rgba(45,212,191,0.1); padding: 6px 12px; border-radius: 20px; border: 1px solid var(--border-glow); font-weight: 600;}
+        .dot { width: 8px; height: 8px; background: var(--neon-teal); border-radius: 50%; box-shadow: 0 0 8px var(--neon-teal); animation: pulse 1.5s infinite; }
+        @keyframes pulse { 0% { opacity: 1; transform: scale(1); } 50% { opacity: 0.4; transform: scale(1.2); } 100% { opacity: 1; transform: scale(1); } }
+        .clock { font-family: 'Fira Code', monospace; font-size: 15px; font-weight: 500; color: var(--text-muted); }
+
+        /* Content Area */
+        .content { padding: 40px; overflow-y: auto; height: calc(100vh - 80px); }
+        .tab-page { display: none; animation: fadeUp 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
+        .tab-page.active { display: block; }
+        @keyframes fadeUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Glass Panels */
+        .glass-panel { background: var(--bg-panel); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.08); border-radius: 16px; padding: 25px; box-shadow: 0 20px 40px rgba(0,0,0,0.4); margin-bottom: 25px; }
+        .panel-header { font-family: 'Space Grotesk', sans-serif; font-size: 14px; font-weight: 600; text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; color: var(--text-muted); }
+
+        /* KPI Grid */
+        .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 25px; margin-bottom: 30px; }
+        .kpi-value { font-family: 'Space Grotesk', sans-serif; font-size: 38px; font-weight: 700; margin: 10px 0; color: var(--text-main); }
+        .kpi-value.neon-rose { color: var(--neon-rose); text-shadow: 0 0 15px rgba(244,63,94,0.4); }
+        .kpi-value.neon-teal { color: var(--neon-teal); text-shadow: 0 0 15px rgba(45,212,191,0.4); }
+
+        /* Data Tables */
+        table { width: 100%; border-collapse: collapse; }
+        th { text-align: left; padding: 15px; color: var(--text-muted); font-size: 11px; font-weight: 600; border-bottom: 1px solid rgba(255,255,255,0.05); text-transform: uppercase; letter-spacing: 1px; }
+        td { padding: 18px 15px; border-bottom: 1px solid rgba(255,255,255,0.03); font-size: 13px; color: #E2E8F0; line-height: 1.5; }
+        tr:hover { background: rgba(255,255,255,0.02); }
+        
+        .hash-id { font-family: 'Fira Code', monospace; color: var(--text-muted); letter-spacing: 0.5px; font-size: 13px; }
+        
+        .badge { padding: 5px 12px; border-radius: 4px; font-size: 10px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; display: inline-block;}
+        .badge.critical { background: rgba(244,63,94,0.15); color: var(--neon-rose); border: 1px solid rgba(244,63,94,0.3); }
+        .badge.warn { background: rgba(251,191,36,0.15); color: var(--neon-amber); border: 1px solid rgba(251,191,36,0.3); }
+        .badge.safe { background: rgba(45,212,191,0.15); color: var(--neon-teal); border: 1px solid rgba(45,212,191,0.3); }
+        
+        /* Cyber Buttons */
+        .cyber-btn { background: transparent; color: var(--neon-blue); border: 1px solid var(--neon-blue); padding: 8px 16px; border-radius: 4px; cursor: pointer; font-family: 'Space Grotesk', sans-serif; font-size: 11px; font-weight: 600; text-transform: uppercase; transition: 0.3s; letter-spacing: 1px; }
+        .cyber-btn:hover { background: var(--neon-blue); color: #000; box-shadow: 0 0 15px var(--neon-blue); }
+        
+        /* Emergency Button Pulse */
+        .btn-emergency { background: rgba(244,63,94,0.1); color: var(--neon-rose); border: 1px solid var(--neon-rose); animation: btnPulse 2s infinite; }
+        .btn-emergency:hover { background: var(--neon-rose); color: #fff; box-shadow: 0 0 20px var(--neon-rose); animation: none; }
+        @keyframes btnPulse { 0% { box-shadow: 0 0 0 0 rgba(244,63,94, 0.4); } 70% { box-shadow: 0 0 0 10px rgba(244,63,94, 0); } 100% { box-shadow: 0 0 0 0 rgba(244,63,94, 0); } }
+
+        /* Integration Cards */
+        .integration-card { display: flex; justify-content: space-between; align-items: center; padding: 22px; background: rgba(255,255,255,0.015); border: 1px solid rgba(255,255,255,0.05); border-radius: 12px; margin-bottom: 15px; border-left: 4px solid var(--neon-teal); transition: 0.3s; }
+        .integration-card:hover { background: rgba(255,255,255,0.04); transform: translateX(5px); }
+
+        /* The Ultimate Modal */
+        .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); backdrop-filter: blur(8px); z-index: 100; justify-content: center; align-items: center; }
+        .cyber-modal { background: #0F172A; width: 680px; border: 1px solid var(--neon-teal); border-radius: 12px; padding: 35px; box-shadow: 0 0 50px rgba(45,212,191,0.15); position: relative; }
+        
+        /* Decryption Animation */
+        .decrypt-screen { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 220px; }
+        .progress-bar-container { width: 85%; height: 4px; background: rgba(255,255,255,0.1); border-radius: 10px; overflow: hidden; margin-top: 25px; }
+        .progress-bar { height: 100%; width: 0%; background: var(--neon-teal); box-shadow: 0 0 10px var(--neon-teal); }
+        .animate-bar { animation: load 2.5s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+        @keyframes load { 0% { width: 0%; } 40% { width: 45%; } 70% { width: 80%; } 100% { width: 100%; } }
+        
+        /* Decrypted Content */
+        .decrypted-content { display: none; animation: fadeIn 0.5s ease forwards; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        
+        /* Scanline Effect */
+        .scanline { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(to bottom, rgba(255,255,255,0), rgba(255,255,255,0) 50%, rgba(45,212,191,0.03) 50%, rgba(45,212,191,0.03)); background-size: 100% 4px; pointer-events: none; z-index: 50; opacity: 0.5; }
+    </style>
+</head>
+<body>
+    <div class="scanline"></div>
+
+    <div class="sidebar">
+        <div class="logo"><i class="fa-solid fa-layer-group"></i> WellnessSync <span style="font-size:11px; color:var(--neon-teal); font-weight:500; font-family:'Fira Code', monospace;">v6.0</span></div>
+        
+        <div class="menu-label">Core Workspace</div>
+        <div class="nav-item active" onclick="switchTab('dashboard', 'Command Dashboard', this)"><i class="fa-solid fa-border-all"></i> Command Dashboard</div>
+        <div class="nav-item" onclick="switchTab('triage', 'Federated Triage Queue', this)"><i class="fa-solid fa-users-viewfinder"></i> Federated Triage Queue <span style="background: var(--neon-rose); color: white; padding: 2px 8px; border-radius: 10px; font-size: 10px; margin-left: auto;">3 P0</span></div>
+        
+        <div class="menu-label" style="margin-top: 25px;">Infrastructure & Security</div>
+        <div class="nav-item" onclick="switchTab('integration', 'API Node Telemetry', this)"><i class="fa-solid fa-server"></i> API Node Telemetry</div>
+        <div class="nav-item" onclick="alert('SYSTEM OVERRIDE DENIED: Privacy audit logs are encrypted and locked. Access restricted to Legal Counsel and Compliance Department only.')"><i class="fa-solid fa-shield-halved"></i> Privacy Audit Logs <i class="fa-solid fa-lock" style="font-size: 10px; margin-left: auto; color: var(--text-muted);"></i></div>
+    </div>
+
+    <div class="main-wrapper">
+        <div class="topbar">
+            <div class="page-title" id="top-title">Command Dashboard</div>
+            <div class="sys-status">
+                <div class="live-indicator"><div class="dot"></div> API Cluster Online</div>
+                <div class="live-indicator" style="color:var(--neon-blue); border-color:rgba(56,189,248,0.3); background:rgba(56,189,248,0.05);">
+                    <i class="fa-solid fa-user-shield"></i> E2E Encryption Active
+                </div>
+                <div class="clock" id="live-clock">00:00:00</div>
+            </div>
+        </div>
+
+        <div class="content">
+            
+            <div id="dashboard" class="tab-page active">
+                <div class="kpi-grid">
+                    <div class="glass-panel" style="margin-bottom: 0;">
+                        <div class="panel-header">Campus Stress Threshold <i class="fa-solid fa-wave-square" style="color:var(--neon-amber);"></i></div>
+                        <div class="kpi-value">7.2<span style="font-size: 16px; color:var(--text-muted);">/10</span></div>
+                        <div style="font-size:12px; color:var(--neon-amber); font-weight: 500;">↑ +0.4 above baseline (Finals Week)</div>
+                    </div>
+                    <div class="glass-panel" style="margin-bottom: 0;">
+                        <div class="panel-header">P0 Critical Alerts <i class="fa-solid fa-triangle-exclamation" style="color:var(--neon-rose);"></i></div>
+                        <div class="kpi-value neon-rose">3</div>
+                        <div style="font-size:12px; color:var(--text-muted); font-weight: 500;">Awaiting counselor intervention</div>
+                    </div>
+                    <div class="glass-panel" style="margin-bottom: 0;">
+                        <div class="panel-header">Intervention Efficacy <i class="fa-solid fa-check-to-slot" style="color:var(--neon-teal);"></i></div>
+                        <div class="kpi-value neon-teal">98.2%</div>
+                        <div style="font-size:12px; color:var(--neon-teal); font-weight: 500;">Guided by anonymized telemetry</div>
+                    </div>
+                    <div class="glass-panel" style="margin-bottom: 0;">
+                        <div class="panel-header">Offline Node Cache <i class="fa-solid fa-satellite-dish" style="color:var(--neon-blue);"></i></div>
+                        <div class="kpi-value" style="color:var(--neon-blue);">45<span style="font-size: 16px; color:var(--text-muted);"> Units</span></div>
+                        <div style="font-size:12px; color:var(--text-muted); font-weight: 500;">Blind-spot data sandbox ready</div>
+                    </div>
+                </div>
+
+                <div class="glass-panel">
+                    <div class="panel-header">Behavioral Anomalies vs. Human Response (Last 7 Days)</div>
+                    <div style="position: relative; height: 250px; width: 100%;">
+                        <canvas id="mixedChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div id="triage" class="tab-page">
+                <div class="glass-panel">
+                    <div class="panel-header">
+                        Live Triage Queue
+                        <button class="cyber-btn" style="border-color:var(--neon-teal); color:var(--neon-teal);"><i class="fa-solid fa-download"></i> Export Compliance Report</button>
+                    </div>
+                    <p style="color: var(--text-muted); font-size: 13px; margin-bottom: 25px; border-left: 3px solid var(--neon-teal); padding-left: 12px; line-height: 1.5;">
+                        <i class="fa-solid fa-circle-info"></i> <strong>DATA MINIMIZATION PROTOCOL:</strong> All Personally Identifiable Information (PII) has been stripped into randomized Hash IDs. Authorized personnel must request decryption to access actionable real-world profiles.
+                    </p>
+                    
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Anonymized Hash ID</th>
+                                <th>AI Pattern Deviation Analysis</th>
+                                <th>Risk Level</th>
+                                <th>Source Node</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="hash-id">0x9A4...2F2</td>
+                                <td>No campus footprint for 72h; LMS login streak interrupted.</td>
+                                <td><span class="badge critical">P0 Critical</span></td>
+                                <td>Main API Gateway</td>
+                                <td><button class="cyber-btn" onclick="startDecryption('0x9A4...2F2', 'Suspected severe depressive withdrawal. Significant disconnect from social and academic baseline activities.')">Authorize Decryption</button></td>
+                            </tr>
+                            <tr>
+                                <td class="hash-id">0x3B8...C8C</td>
+                                <td>Library presence collapse + Abnormal late-night dining expenses.</td>
+                                <td><span class="badge critical">P0 Critical</span></td>
+                                <td>Edge Compute Node</td>
+                                <td><button class="cyber-btn" onclick="startDecryption('0x3B8...C8C', 'Extreme anxiety indicated by erratic binge-eating tendencies and academic avoidance patterns.')">Authorize Decryption</button></td>
+                            </tr>
+                            <tr>
+                                <td class="hash-id">0x7F1...A1E</td>
+                                <td>Gym check-ins 80% below historical baseline for 14 consecutive days.</td>
+                                <td><span class="badge warn">P1 Warning</span></td>
+                                <td>Mobile App Sync</td>
+                                <td><button class="cyber-btn" onclick="startDecryption('0x7F1...A1E', 'Mild loss of exercise habits, potentially correlating with early stages of emotional distress.')">Authorize Decryption</button></td>
+                            </tr>
+                            <tr>
+                                <td class="hash-id" style="color: var(--neon-rose);">0x1C9...B4D</td>
+                                <td>Triggered "SOS Offline Help" module via Mobile Application.</td>
+                                <td><span class="badge critical" style="background:var(--neon-rose); color:#000;">P0 Emergency</span></td>
+                                <td>Offline Sandbox</td>
+                                <td><button class="cyber-btn btn-emergency" onclick="startDecryption('0x1C9...B4D', 'Student actively initiated a psychological crisis intervention request. Immediate outreach required.')">Contact Now</button></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="integration" class="tab-page">
+                <div class="glass-panel" style="max-width: 900px; margin: 0 auto;">
+                    <div class="panel-header">Heterogeneous System Integration & Telemetry</div>
+                    
+                    <div class="integration-card">
+                        <div style="display:flex; align-items:center; gap:25px;">
+                            <div style="font-size:32px; color:var(--neon-teal);"><i class="fa-solid fa-graduation-cap"></i></div>
+                            <div>
+                                <div style="font-family:'Space Grotesk', sans-serif; font-size:18px; font-weight:700; color:var(--text-main);">LMS Data API (Learning Management System)</div>
+                                <div style="font-size:13px; color:var(--text-muted); margin-top:6px;">Ingesting academic activity & late-night login metadata.</div>
+                            </div>
+                        </div>
+                        <div style="text-align:right;">
+                            <span class="badge safe">12ms (Online)</span>
+                            <div style="font-family:'Fira Code', monospace; font-size:10px; color:var(--text-muted); margin-top:8px;">LAST_ACK: Just now</div>
+                        </div>
+                    </div>
+
+                    <div class="integration-card" style="border-color: var(--neon-blue);">
+                        <div style="display:flex; align-items:center; gap:25px;">
+                            <div style="font-size:32px; color:var(--neon-blue);"><i class="fa-regular fa-credit-card"></i></div>
+                            <div>
+                                <div style="font-family:'Space Grotesk', sans-serif; font-size:18px; font-weight:700; color:var(--text-main);">Campus Smart Card Engine</div>
+                                <div style="font-size:13px; color:var(--text-muted); margin-top:6px;">Analyzing physical trajectory, library & dining patterns.</div>
+                            </div>
+                        </div>
+                        <div style="text-align:right;">
+                            <span class="badge safe" style="color:var(--neon-blue); border-color:var(--neon-blue);">24ms (Online)</span>
+                            <div style="font-family:'Fira Code', monospace; font-size:10px; color:var(--text-muted); margin-top:8px;">LAST_ACK: Just now</div>
+                        </div>
+                    </div>
+
+                    <div class="integration-card" style="border-color: var(--neon-amber); background: rgba(251,191,36,0.02);">
+                        <div style="display:flex; align-items:center; gap:25px;">
+                            <div style="font-size:32px; color:var(--neon-amber);"><i class="fa-solid fa-wifi"></i></div>
+                            <div>
+                                <div style="font-family:'Space Grotesk', sans-serif; font-size:18px; font-weight:700; color:var(--text-main);">Mobile App Edge Network (Offline-First)</div>
+                                <div style="font-size:13px; color:var(--text-muted); margin-top:6px;">Managing local sandbox sync for Wi-Fi blind spots (Basements/Stadiums).</div>
+                            </div>
+                        </div>
+                        <div style="text-align:right;">
+                            <span class="badge warn">Buffer Pool Active</span>
+                            <div style="font-family:'Fira Code', monospace; font-size:10px; color:var(--text-muted); margin-top:8px;">QUEUE: 45 Devices</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="cyberModal">
+        <div class="cyber-modal">
+            <div class="decrypt-screen" id="decryptScreen">
+                <i class="fa-solid fa-fingerprint" style="font-size:45px; color:var(--neon-teal); margin-bottom:25px; animation: pulse 1s infinite;"></i>
+                <div style="font-family: 'Space Grotesk', sans-serif; font-size:15px; letter-spacing: 3px; font-weight: 600;">
+                    NEGOTIATING DECRYPTION KEY...
+                </div>
+                <div style="font-size:12px; color:var(--neon-teal); margin-top:12px; font-family: 'Fira Code', monospace; opacity: 0.8;">
+                    > FETCHING PII DATA FROM EDGE SERVER
+                </div>
+                <div class="progress-bar-container">
+                    <div class="progress-bar" id="progressBar"></div>
+                </div>
+            </div>
+
+            <div class="decrypted-content" id="decryptedContent">
+                <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:15px; margin-bottom:20px;">
+                    <h2 style="color:var(--neon-teal); font-family: 'Space Grotesk', sans-serif; font-size: 18px; letter-spacing: 1px;"><i class="fa-solid fa-unlock-keyhole"></i> PROFILE DECRYPTION AUTHORIZED</h2>
+                    <i class="fa-solid fa-xmark" style="cursor:pointer; font-size:20px; color:var(--text-muted);" onclick="closeModal()"></i>
+                </div>
+                
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom:25px;">
+                    <div style="background:rgba(255,255,255,0.02); padding:18px; border-radius:8px; border:1px solid rgba(255,255,255,0.05);">
+                        <div style="font-size:11px; color:var(--text-muted); margin-bottom:8px; text-transform: uppercase; letter-spacing: 1px;">Legal Name</div>
+                        <div style="font-family: 'Space Grotesk', sans-serif; font-size:22px; font-weight:700;">Emily Chen</div>
+                    </div>
+                    <div style="background:rgba(255,255,255,0.02); padding:18px; border-radius:8px; border:1px solid rgba(255,255,255,0.05);">
+                        <div style="font-size:11px; color:var(--text-muted); margin-bottom:8px; text-transform: uppercase; letter-spacing: 1px;">Student ID / Faculty</div>
+                        <div style="font-family: 'Space Grotesk', sans-serif; font-size:18px; font-weight:600; margin-top: 4px;">2024-8891 / Engineering</div>
+                    </div>
+                </div>
+
+                <div style="background:rgba(244,63,94,0.1); border-left:4px solid var(--neon-rose); padding:20px; margin-bottom:30px;">
+                    <div style="font-size:11px; color:var(--neon-rose); font-weight:700; text-transform:uppercase; margin-bottom:10px; letter-spacing: 1px;"><i class="fa-solid fa-brain"></i> AI Pattern Deviation Analysis</div>
+                    <div id="modalReason" style="font-size:14px; line-height:1.6; color:var(--text-main); font-weight: 500;"></div>
+                </div>
+
+                <div style="display: flex; justify-content: flex-end; gap: 15px;">
+                    <button class="cyber-btn" style="border-color:var(--text-muted); color:var(--text-muted);" onclick="closeModal()">Cancel Session</button>
+                    <button class="cyber-btn" style="background:var(--neon-teal); color:#000; box-shadow: 0 0 15px rgba(45,212,191,0.5);" onclick="alert('System Log: Intervention ticket created successfully.\n\nRouting to Counseling Center dashboard...\nSyncing immutable record to Legal Audit Logs.'); closeModal();">Create Intervention Ticket</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 1. Navigation Logic
+        function switchTab(tabId, title, element) {
+            document.querySelectorAll('.tab-page').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            
+            document.getElementById(tabId).classList.add('active');
+            element.classList.add('active');
+            document.getElementById('top-title').innerText = title;
+        }
+
+        // 2. Live Clock
+        function updateClock() {
+            const now = new Date();
+            // Formatted as HH:MM:SS (Military Time)
+            document.getElementById('live-clock').innerText = now.toLocaleTimeString('en-US', { hour12: false }) + ' UTC';
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        // 3. Modal & Decryption Logic
+        const modal = document.getElementById('cyberModal');
+        const decryptScreen = document.getElementById('decryptScreen');
+        const decryptedContent = document.getElementById('decryptedContent');
+        const reasonText = document.getElementById('modalReason');
+        const progressBar = document.getElementById('progressBar');
+
+        function startDecryption(hashId, reason) {
+            modal.style.display = 'flex';
+            decryptScreen.style.display = 'flex';
+            decryptedContent.style.display = 'none';
+            
+            // Reset Animation
+            progressBar.classList.remove('animate-bar');
+            void progressBar.offsetWidth; 
+            progressBar.classList.add('animate-bar');
+
+            // Simulate Network Delay (2.5s)
+            setTimeout(() => {
+                decryptScreen.style.display = 'none';
+                reasonText.innerText = reason;
+                decryptedContent.style.display = 'block';
+            }, 2500);
+        }
+
+        function closeModal() {
+            modal.style.display = 'none';
+        }
+
+        // 4. Chart.js Config (FIXED)
+        Chart.defaults.color = '#94A3B8';
+        Chart.defaults.font.family = 'Inter';
+        
+        const ctx = document.getElementById('mixedChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                datasets: [
+                    {
+                        type: 'line',
+                        label: 'Edge Node Alerts Detected',
+                        data: [25, 30, 28, 45, 60, 48, 35],
+                        borderColor: '#F43F5E',
+                        borderWidth: 2,
+                        tension: 0.4,
+                        pointBackgroundColor: '#F43F5E',
+                        pointBorderColor: '#fff',
+                        pointBorderWidth: 2
+                    },
+                    {
+                        type: 'bar',
+                        label: 'Successful Human Interventions',
+                        data: [20, 28, 25, 40, 58, 45, 30],
+                        backgroundColor: 'rgba(45, 212, 191, 0.8)',
+                        borderRadius: 4,
+                        barThickness: 15
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false, // Ensures the chart conforms to the wrapper height
+                plugins: {
+                    legend: { position: 'top', labels: { usePointStyle: true, boxWidth: 8, font: {family: 'Inter', size: 12} } }
+                },
+                scales: {
+                    y: { grid: { color: 'rgba(255,255,255,0.05)' } },
+                    x: { grid: { display: false } }
+                }
+            }
+        });
+    </script>
+</body>
+</html>
